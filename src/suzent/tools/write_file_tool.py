@@ -2,17 +2,15 @@
 WriteFileTool - Create or overwrite files.
 """
 
-from typing import Optional
-
 from smolagents.tools import Tool
 
 from suzent.logger import get_logger
-from suzent.tools.path_resolver import PathResolver
+from suzent.tools.base_file_tool import BaseFileTool
 
 logger = get_logger(__name__)
 
 
-class WriteFileTool(Tool):
+class WriteFileTool(BaseFileTool):
     """
     Create or overwrite a file with given content.
     """
@@ -32,14 +30,6 @@ Examples:
         "content": {"type": "string", "description": "Content to write to the file"},
     }
     output_type = "string"
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._resolver: Optional[PathResolver] = None
-
-    def set_context(self, resolver: PathResolver) -> None:
-        """Set the path resolver context."""
-        self._resolver = resolver
 
     def forward(self, file_path: str, content: str) -> str:
         """

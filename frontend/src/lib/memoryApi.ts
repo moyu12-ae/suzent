@@ -1,3 +1,4 @@
+
 /**
  * Memory API client functions
  */
@@ -16,23 +17,20 @@ import type {
   ReindexResponse,
 } from '../types/memory';
 import { getApiBase } from './api';
+import { apiRequest } from './request';
 
-const MEMORY_ENDPOINT = `${getApiBase()}/memory`;
+const MEMORY_ENDPOINT = '/memory';
 
 export const memoryApi = {
   /**
    * Get all core memory blocks
    */
-  async getCoreMemory(userId: string = 'default-user', chatId?: string | null): Promise<CoreMemoryBlocks> {
+  async getCoreMemory(userId: string = 'default-user', chatId?: string | null): Promise&lt;CoreMemoryBlocks&gt; {
     const params = new URLSearchParams({ user_id: userId });
     if (chatId) {
       params.set('chat_id', chatId);
     }
-    const response = await fetch(`${MEMORY_ENDPOINT}/core?${params}`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch core memory: ${response.statusText}`);
-    }
-    const data = await response.json();
+    const data = await apiRequest&lt;{ blocks: CoreMemoryBlocks }&gt;(`${MEMORY_ENDPOINT}/core?${params}`);
     return data.blocks;
   },
 
@@ -43,8 +41,8 @@ export const memoryApi = {
     label: CoreMemoryLabel,
     content: string,
     userId: string = 'default-user'
-  ): Promise<void> {
-    const response = await fetch(`${MEMORY_ENDPOINT}/core`, {
+  ): Promise&lt;void&gt; {
+    return apiRequest&lt;void&gt;(`${MEMORY_ENDPOINT}/core`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -55,11 +53,6 @@ export const memoryApi = {
         user_id: userId,
       }),
     });
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: response.statusText }));
-      throw new Error(error.error || 'Failed to update core memory block');
-    }
   },
 
   /**
@@ -70,7 +63,7 @@ export const memoryApi = {
     userId: string = 'default-user',
     limit: number = 20,
     offset: number = 0
-  ): Promise<MemorySearchResponse> {
+  ): Promise&lt;MemorySearchResponse&gt; {
     const params = new URLSearchParams({
       user_id: userId,
       limit: limit.toString(),
@@ -81,114 +74,77 @@ export const memoryApi = {
       params.set('query', query);
     }
 
-    const response = await fetch(`${MEMORY_ENDPOINT}/archival?${params}`);
-    if (!response.ok) {
-      throw new Error(`Failed to search archival memory: ${response.statusText}`);
-    }
-
-    return await response.json();
+    return apiRequest&lt;MemorySearchResponse&gt;(`${MEMORY_ENDPOINT}/archival?${params}`);
   },
 
   /**
    * Delete an archival memory by ID
    */
-  async deleteArchivalMemory(memoryId: string): Promise<void> {
-    const response = await fetch(`${MEMORY_ENDPOINT}/archival/${encodeURIComponent(memoryId)}`, {
+  async deleteArchivalMemory(memoryId: string): Promise&lt;void&gt; {
+    return apiRequest&lt;void&gt;(`${MEMORY_ENDPOINT}/archival/${encodeURIComponent(memoryId)}`, {
       method: 'DELETE',
     });
-
-    if (!response.ok) {
-      throw new Error(`Failed to delete memory: ${response.statusText}`);
-    }
   },
 
   /**
    * Get memory statistics
    */
-  async getMemoryStats(userId: string = 'default-user'): Promise<MemoryStats> {
-    const response = await fetch(`${MEMORY_ENDPOINT}/stats?user_id=${encodeURIComponent(userId)}`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch memory stats: ${response.statusText}`);
-    }
-
-    return await response.json();
+  async getMemoryStats(userId: string = 'default-user'): Promise&lt;MemoryStats&gt; {
+    return apiRequest&lt;MemoryStats&gt;(`${MEMORY_ENDPOINT}/stats?user_id=${encodeURIComponent(userId)}`);
   },
 
-  // --- Session & Memory File APIs (Phase 6) ---
+  // --- Session &amp; Memory File APIs (Phase 6) ---
 
   /**
    * List all available daily memory log dates
    */
-  async listDailyLogs(): Promise<DailyLogListResponse> {
-    const response = await fetch(`${MEMORY_ENDPOINT}/daily`);
-    if (!response.ok) {
-      throw new Error(`Failed to list daily logs: ${response.statusText}`);
-    }
-    return await response.json();
+  async listDailyLogs(): Promise&lt;DailyLogListResponse&gt; {
+    return apiRequest&lt;DailyLogListResponse&gt;(`${MEMORY_ENDPOINT}/daily`);
   },
 
   /**
    * Get a specific daily memory log by date
    */
-  async getDailyLog(date: string): Promise<DailyLogResponse> {
-    const response = await fetch(`${MEMORY_ENDPOINT}/daily/${encodeURIComponent(date)}`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch daily log: ${response.statusText}`);
-    }
-    return await response.json();
+  async getDailyLog(date: string): Promise&lt;DailyLogResponse&gt; {
+    return apiRequest&lt;DailyLogResponse&gt;(`${MEMORY_ENDPOINT}/daily/${encodeURIComponent(date)}`);
   },
 
   /**
    * Get the curated MEMORY.md content
    */
-  async getMemoryFile(): Promise<MemoryFileResponse> {
-    const response = await fetch(`${MEMORY_ENDPOINT}/file`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch MEMORY.md: ${response.statusText}`);
-    }
-    return await response.json();
+  async getMemoryFile(): Promise&lt;MemoryFileResponse&gt; {
+    return apiRequest&lt;MemoryFileResponse&gt;(`${MEMORY_ENDPOINT}/file`);
   },
 
   /**
    * Get session transcript entries
    */
-  async getSessionTranscript(sessionId: string, lastN?: number): Promise<TranscriptResponse> {
+  async getSessionTranscript(sessionId: string, lastN?: number): Promise&lt;TranscriptResponse&gt; {
     const params = new URLSearchParams();
     if (lastN !== undefined) {
       params.set('last_n', lastN.toString());
     }
-    const url = `${getApiBase()}/session/${encodeURIComponent(sessionId)}/transcript`;
+    const url = `/session/${encodeURIComponent(sessionId)}/transcript`;
     const qs = params.toString();
-    const response = await fetch(qs ? `${url}?${qs}` : url);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch transcript: ${response.statusText}`);
-    }
-    return await response.json();
+    return apiRequest&lt;TranscriptResponse&gt;(qs ? `${url}?${qs}` : url);
   },
 
   /**
    * Get mirrored agent state for a session
    */
-  async getSessionState(sessionId: string): Promise<SessionStateResponse> {
-    const response = await fetch(`${getApiBase()}/session/${encodeURIComponent(sessionId)}/state`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch session state: ${response.statusText}`);
-    }
-    return await response.json();
+  async getSessionState(sessionId: string): Promise&lt;SessionStateResponse&gt; {
+    return apiRequest&lt;SessionStateResponse&gt;(`/session/${encodeURIComponent(sessionId)}/state`);
   },
 
   /**
    * Trigger re-index of markdown memories into LanceDB
    */
-  async reindexMemories(clearExisting: boolean = false): Promise<ReindexResponse> {
-    const response = await fetch(`${MEMORY_ENDPOINT}/reindex`, {
+  async reindexMemories(clearExisting: boolean = false): Promise&lt;ReindexResponse&gt; {
+    return apiRequest&lt;ReindexResponse&gt;(`${MEMORY_ENDPOINT}/reindex`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ clear_existing: clearExisting }),
     });
-    if (!response.ok) {
-      throw new Error(`Failed to reindex memories: ${response.statusText}`);
-    }
-    return await response.json();
   },
 };
+

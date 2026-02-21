@@ -1,4 +1,6 @@
 
+import { ALLOWED_LANGUAGES } from './constants';
+
 export interface ContentBlock {
   type: 'markdown' | 'code' | 'log';
   content: string;
@@ -111,8 +113,7 @@ export function splitAssistantContent(content: string): ContentBlock[] {
 
       const langToken = subContent.slice(fenceStart + 3, langLineEnd).trim();
       const cleanLang = langToken.replace(/[^a-zA-Z0-9_-]/g, '').toLowerCase();
-      const validLanguages = ['python', 'javascript', 'typescript', 'java', 'cpp', 'c', 'go', 'rust', 'sql', 'html', 'css', 'json', 'yaml', 'xml', 'bash', 'shell', 'powershell', 'php', 'ruby', 'swift', 'kotlin', 'dart', 'r', 'matlab', 'scala', 'perl', 'lua', 'haskell', 'clojure', 'elixir', 'erlang', 'fsharp', 'ocaml', 'pascal', 'fortran', 'cobol', 'assembly', 'asm', 'text', 'plain'];
-      const lang = validLanguages.includes(cleanLang) ? cleanLang : 'text';
+      const lang = ALLOWED_LANGUAGES.has(cleanLang) ? cleanLang : 'text';
 
       const closingFenceRegex = /\n[ \t]*```/g;
       closingFenceRegex.lastIndex = langLineEnd + 1;

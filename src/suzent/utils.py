@@ -5,11 +5,14 @@ This module provides common utilities such as JSON serialization helpers
 and other shared functionality.
 """
 
+import asyncio
 import json
 import types
 from dataclasses import asdict, is_dataclass
 from json import JSONEncoder
-from typing import Any
+from typing import Any, Coroutine, Optional, TypeVar
+
+T = TypeVar('T')
 
 
 class CustomJsonEncoder(JSONEncoder):
@@ -67,7 +70,7 @@ class CustomJsonEncoder(JSONEncoder):
             return False
 
 
-def to_serializable(obj: Any) -> Any:
+def to_serializable(obj: Any) -&gt; Any:
     """
     Recursively converts an object to a JSON-serializable format.
 
@@ -78,3 +81,57 @@ def to_serializable(obj: Any) -> Any:
         JSON-serializable representation of the object.
     """
     return json.loads(json.dumps(obj, cls=CustomJsonEncoder))
+
+
+def run_async(coroutine: Coroutine[Any, Any, T]) -&gt; T:
+    """
+    Run an async coroutine synchronously.
+
+    This is a simple wrapper around asyncio.run() for running async functions
+    from synchronous contexts.
+
+    Args:
+        coroutine: The async coroutine to run.
+
+    Returns:
+        The result of the coroutine.
+    """
+    return asyncio.run(coroutine)
+
+
+def run_async_in_loop(
+    coroutine: Coroutine[Any, Any, T],
+    loop: asyncio.AbstractEventLoop,
+    timeout: Optional[float] = None
+) -&gt; T:
+    """
+    Run an async coroutine in a specific event loop from a synchronous context.
+
+    This is useful for cross-thread communication where the event loop is
+    running in a different thread.
+
+    Args:
+        coroutine: The async coroutine to run.
+        loop: The event loop to use.
+        timeout: Optional timeout in seconds.
+
+    Returns:
+        The result of the coroutine.
+    """
+    future = asyncio.run_coroutine_threadsafe(coroutine, loop)
+    return future.result(timeout=timeout)
+
+
+def get_or_create_event_loop() -&gt; asyncio.AbstractEventLoop:
+    """
+    Get the current event loop or create a new one if none exists.
+
+    Returns:
+        An asyncio event loop.
+    """
+    try:
+        return asyncio.get_event_loop()
+    except RuntimeError:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        return loop

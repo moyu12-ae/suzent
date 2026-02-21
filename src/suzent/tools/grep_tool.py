@@ -9,12 +9,13 @@ from typing import Optional, List, Tuple
 from smolagents.tools import Tool
 
 from suzent.logger import get_logger
-from suzent.tools.path_resolver import PathResolver
+from suzent.tools.path_resolver import PathResolver, TEXT_EXTENSIONS
+from suzent.tools.base_file_tool import BaseFileTool
 
 logger = get_logger(__name__)
 
 
-class GrepTool(Tool):
+class GrepTool(BaseFileTool):
     """
     Search file contents with regex.
     """
@@ -52,14 +53,6 @@ Examples:
         },
     }
     output_type = "string"
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._resolver: Optional[PathResolver] = None
-
-    def set_context(self, resolver: PathResolver) -> None:
-        """Set the path resolver context."""
-        self._resolver = resolver
 
     def forward(
         self,
@@ -152,44 +145,9 @@ Examples:
             logger.error(f"Error in grep: {e}")
             return f"Error: {str(e)}"
 
-    def _is_text_file(self, path: Path) -> bool:
+    def _is_text_file(self, path: Path) -&gt; bool:
         """Check if file is likely a text file."""
-        text_extensions = {
-            ".txt",
-            ".py",
-            ".js",
-            ".ts",
-            ".jsx",
-            ".tsx",
-            ".json",
-            ".yaml",
-            ".yml",
-            ".md",
-            ".csv",
-            ".html",
-            ".css",
-            ".scss",
-            ".sql",
-            ".sh",
-            ".bash",
-            ".toml",
-            ".ini",
-            ".cfg",
-            ".conf",
-            ".log",
-            ".xml",
-            ".env",
-            ".go",
-            ".rs",
-            ".java",
-            ".c",
-            ".cpp",
-            ".h",
-            ".hpp",
-            ".rb",
-            ".php",
-        }
-        return path.suffix.lower() in text_extensions
+        return path.suffix.lower() in TEXT_EXTENSIONS
 
     def _search_file(
         self, path: Path, regex: re.Pattern, context_lines: int

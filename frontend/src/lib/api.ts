@@ -1,4 +1,5 @@
 import { ConfigOptions } from '../types/api';
+import { apiRequest } from './request';
 
 // -----------------------------------------------------------------------------
 // Tauri Integration
@@ -13,7 +14,7 @@ export function getApiBase(): string {
   // The backend port is injected by the main process into sessionStorage
   if (window.__TAURI__) {
     const injectedPort = (window as any).__SUZENT_BACKEND_PORT__;
-    if (typeof injectedPort === 'number' && Number.isFinite(injectedPort)) {
+    if (typeof injectedPort === 'number' &amp;&amp; Number.isFinite(injectedPort)) {
       return `http://localhost:${injectedPort}`;
     }
 
@@ -100,9 +101,7 @@ interface VerifyProviderResponse {
 // -----------------------------------------------------------------------------
 
 export async function fetchMcpServers(): Promise<McpServersResponse> {
-  const res = await fetch(`${getApiBase()}/mcp_servers`);
-  if (!res.ok) throw new Error('Failed to fetch MCP servers');
-  return res.json();
+  return apiRequest<McpServersResponse>('/mcp_servers');
 }
 
 export async function addMcpServer(
@@ -116,31 +115,27 @@ export async function addMcpServer(
   if (stdio) body.stdio = stdio;
   if (headers && Object.keys(headers).length > 0) body.headers = headers;
 
-  /* eslint-disable-next-line @typescript-eslint/no-unused-vars */
-  const res = await fetch(`${getApiBase()}/mcp_servers`, {
+  return apiRequest<void>('/mcp_servers', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body)
   });
-  if (!res.ok) throw new Error('Failed to add MCP server');
 }
 
 export async function removeMcpServer(name: string): Promise<void> {
-  const res = await fetch(`${getApiBase()}/mcp_servers/remove`, {
+  return apiRequest<void>('/mcp_servers/remove', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name })
   });
-  if (!res.ok) throw new Error('Failed to remove MCP server');
 }
 
 export async function setMcpServerEnabled(name: string, enabled: boolean): Promise<void> {
-  const res = await fetch(`${getApiBase()}/mcp_servers/enabled`, {
+  return apiRequest<void>('/mcp_servers/enabled', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, enabled })
   });
-  if (!res.ok) throw new Error('Failed to update MCP server');
 }
 
 // -----------------------------------------------------------------------------
@@ -149,9 +144,7 @@ export async function setMcpServerEnabled(name: string, enabled: boolean): Promi
 
 export async function fetchBackendConfig(): Promise<ConfigOptions | null> {
   try {
-    const res = await fetch(`${getApiBase()}/config`);
-    if (!res.ok) return null;
-    return await res.json();
+    return await apiRequest<ConfigOptions>('/config');
   } catch {
     return null;
   }
@@ -167,15 +160,11 @@ export async function saveUserPreferences(preferences: {
   EXTRACTION_MODEL?: string;
 }): Promise<boolean> {
   try {
-    const res = await fetch(`${getApiBase()}/preferences`, {
+    await apiRequest<void>('/preferences', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(preferences)
     });
-    if (!res.ok) {
-      console.error('Failed to save preferences:', res.status, res.statusText);
-      return false;
-    }
     return true;
   } catch (error) {
     console.error('Error saving preferences:', error);
@@ -185,9 +174,7 @@ export async function saveUserPreferences(preferences: {
 
 export async function fetchEmbeddingModels(): Promise<string[]> {
   try {
-    const res = await fetch(`${getApiBase()}/config/embedding-models`);
-    if (!res.ok) return [];
-    const data = await res.json();
+    const data = await apiRequest<{ models?: string[] }>('/config/embedding-models');
     return data.models || [];
   } catch (e) {
     console.error('Error fetching embedding models:', e);
@@ -201,9 +188,7 @@ export async function fetchEmbeddingModels(): Promise<string[]> {
 
 export async function fetchApiKeys(): Promise<{ providers: ApiProvider[] } | null> {
   try {
-    const res = await fetch(`${getApiBase()}/config/api-keys`);
-    if (!res.ok) throw new Error('Failed to fetch API keys');
-    return await res.json();
+    return await apiRequest<{ providers: ApiProvider[] }>('/config/api-keys');
   } catch (e) {
     console.error(e);
     return null;
@@ -212,12 +197,11 @@ export async function fetchApiKeys(): Promise<{ providers: ApiProvider[] } | nul
 
 export async function saveApiKeys(keys: Record<string, string>): Promise<boolean> {
   try {
-    const res = await fetch(`${getApiBase()}/config/api-keys`, {
+    await apiRequest<void>('/config/api-keys', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ keys })
     });
-    if (!res.ok) throw new Error('Failed to save API keys');
     return true;
   } catch (e) {
     console.error(e);
@@ -230,13 +214,11 @@ export async function verifyProvider(
   config: Record<string, string>
 ): Promise<VerifyProviderResponse> {
   try {
-    const res = await fetch(`${getApiBase()}/config/providers/${providerId}/verify`, {
+    return await apiRequest<VerifyProviderResponse>(`/config/providers/${providerId}/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ config })
     });
-    if (!res.ok) throw new Error('Failed to verify provider');
-    return await res.json();
   } catch (e) {
     console.error(e);
     return { success: false, models: [] };
@@ -278,9 +260,7 @@ export interface SocialConfig {
 
 export async function fetchSocialConfig(): Promise<SocialConfig> {
   try {
-    const res = await fetch(`${getApiBase()}/config/social`);
-    if (!res.ok) return { allowed_users: [] };
-    const data = await res.json();
+    const data = await apiRequest<{ config?: SocialConfig }>('/config/social');
     return data.config || { allowed_users: [] };
   } catch (e) {
     console.error('Error fetching social config:', e);
@@ -290,12 +270,11 @@ export async function fetchSocialConfig(): Promise<SocialConfig> {
 
 export async function saveSocialConfig(config: SocialConfig): Promise<boolean> {
   try {
-    const res = await fetch(`${getApiBase()}/config/social`, {
+    await apiRequest<void>('/config/social', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ config })
     });
-    if (!res.ok) throw new Error('Failed to save social config');
     return true;
   } catch (e) {
     console.error(e);

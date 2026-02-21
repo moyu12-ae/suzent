@@ -10,12 +10,13 @@ from typing import Optional
 
 from smolagents.tools import Tool
 from suzent.logger import get_logger
-from suzent.tools.path_resolver import PathResolver
+from suzent.tools.path_resolver import PathResolver, TEXT_EXTENSIONS
+from suzent.tools.base_file_tool import BaseFileTool
 
 logger = get_logger(__name__)
 
 
-class ReadFileTool(Tool):
+class ReadFileTool(BaseFileTool):
     """
     Read file content from the filesystem.
 
@@ -58,12 +59,7 @@ Examples:
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._resolver: Optional[PathResolver] = None
         self._converter = None
-
-    def set_context(self, resolver: PathResolver) -> None:
-        """Set the path resolver context."""
-        self._resolver = resolver
 
     def forward(
         self, file_path: str, offset: Optional[int] = None, limit: Optional[int] = None
@@ -97,34 +93,7 @@ Examples:
             ext = resolved_path.suffix.lower()
 
             # For text files, read directly with offset/limit support
-            text_extensions = {
-                ".txt",
-                ".py",
-                ".js",
-                ".ts",
-                ".jsx",
-                ".tsx",
-                ".json",
-                ".yaml",
-                ".yml",
-                ".md",
-                ".csv",
-                ".html",
-                ".css",
-                ".scss",
-                ".sql",
-                ".sh",
-                ".bash",
-                ".toml",
-                ".ini",
-                ".cfg",
-                ".conf",
-                ".log",
-                ".xml",
-                ".env",
-            }
-
-            if ext in text_extensions:
+            if ext in TEXT_EXTENSIONS:
                 return self._read_text_file(resolved_path, offset, limit)
             else:
                 # Use MarkItDown for other formats

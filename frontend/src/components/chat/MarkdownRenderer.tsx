@@ -6,14 +6,7 @@ import { CodeBlockComponent } from './CodeBlockComponent';
 import { ClickableContent } from '../ClickableContent';
 import { DocumentTextIcon } from '@heroicons/react/24/outline';
 import { useI18n } from '../../i18n';
-
-const ALLOWED_LANGUAGES = new Set([
-  'python', 'javascript', 'typescript', 'java', 'cpp', 'c', 'go', 'rust', 'sql',
-  'html', 'css', 'json', 'yaml', 'xml', 'bash', 'shell', 'powershell', 'php',
-  'ruby', 'swift', 'kotlin', 'dart', 'r', 'matlab', 'scala', 'perl', 'lua',
-  'haskell', 'clojure', 'elixir', 'erlang', 'fsharp', 'ocaml', 'pascal',
-  'fortran', 'cobol', 'assembly', 'asm', 'text', 'plain'
-]);
+import { ALLOWED_LANGUAGES } from '../../lib/constants';
 
 interface MarkdownRendererProps {
   content: string;
